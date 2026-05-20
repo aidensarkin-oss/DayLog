@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>LifeLog</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #141417;
+      --surface2: #1a1a1e;
+      --surface3: #202025;
+      --accent: #e8ff47;
+      --accent-dim: rgba(232,255,71,0.13);
+      --accent-glow: rgba(232,255,71,0.25);
+      --text: #f0f0f0;
+      --text-sub: #999;
+      --text-muted: #555;
+      --border: #272730;
+      --border2: #32323c;
+      --success: #2ed573;
+      --danger: #ff4757;
+      --warning: #ffa502;
+      --radius: 14px;
+      --radius-sm: 9px;
+    }
+
+    html { height: 100%; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ── TYPOGRAPHY ── */
+    .h1 { font-family: 'Bebas Neue', sans-serif; font-size: 40px; letter-spacing: .06em; line-height: 1; }
+    .h2 { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: .06em; }
+    .h3 { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: .06em; }
+    .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--text-muted); }
+
+    /* ── HEADER ── */
+    .app-header {
+      position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; z-index: 100;
+      background: rgba(13,13,15,.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 14px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif; font-size: 26px;
+      letter-spacing: .12em; color: var(--accent);
+    }
+    .streak-pill {
+      display: flex; align-items: center; gap: 5px;
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 20px; padding: 5px 12px;
+    }
+    .streak-pill .fire { font-size: 14px; }
+    .streak-num { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--accent); line-height: 1; }
+    .streak-pill .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── TAB NAV ── */
+    .tab-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; z-index: 100;
+      background: rgba(20,20,23,.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: flex;
+    }
+    .tab-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      gap: 3px; padding: 10px 0 16px; background: none; border: none;
+      cursor: pointer; color: var(--text-muted); transition: color .2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .tab-btn.active { color: var(--accent); }
+    .tab-btn svg { width: 20px; height: 20px; }
+    .tab-lbl { font-size: 9px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+
+    /* ── MAIN SCROLL AREA ── */
+    .main { padding: 74px 0 76px; }
+
+    .tab-panel { display: none; padding: 22px 18px; animation: fadeUp .25s ease; }
+    .tab-panel.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+      transition: border-color .2s;
+    }
+    .card:focus-within { border-color: rgba(232,255,71,.35); }
+    .card-header {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
+    }
+    .card-icon { font-size: 17px; }
+    .card-title { font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: .09em; color: var(--accent); }
+
+    /* ── INPUTS ── */
+    .input {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); padding: 8px 10px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+      width: 100%; outline: none; transition: border-color .2s;
+    }
+    .input:focus { border-color: var(--accent); }
+    .input::placeholder { color: var(--text-muted); }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid1 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+
+    /* ── BUTTONS ── */
+    .btn-primary {
+      width: 100%; padding: 14px; background: var(--accent); color: #0d0d0f;
+      border: none; border-radius: var(--radius-sm);
+      font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: .1em;
+      cursor: pointer; transition: all .2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover { box-shadow: 0 4px 24px var(--accent-glow); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .btn-ghost {
+      width: 100%; padding: 12px; background: transparent;
+      color: var(--text-muted); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif;
+      font-size: 14px; cursor: pointer; transition: all .2s; margin-top: 8px;
+    }
+    .btn-ghost:hover { color: var(--danger); border-color: var(--danger); }
+
+    .btn-sm {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 7px; padding: 7px 12px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 13px;
+      cursor: pointer; transition: all .2s; white-space: nowrap;
+    }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm.danger { color: var(--danger); border-color: rgba(255,71,87,.3); }
+    .btn-sm.danger:hover { background: rgba(255,71,87,.1); }
+
+    /* ── TODAY TAB ── */
+    .today-date { font-size: 12px; color: var(--text-sub); margin-bottom: 4px; }
+    .today-greeting { margin-bottom: 22px; }
+
+    /* Chat input */
+    .chat-wrap { position: relative; margin-bottom: 14px; }
+    .chat-lbl { font-size: 12px; font-weight: 600; color: var(--text-sub); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+    .chat-box {
+      background: var(--surface); border: 1.5px solid var(--border2);
+      border-radius: var(--radius); padding: 14px 52px 14px 14px;
+      min-height: 130px; width: 100%; resize: none;
+      color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: 15px; line-height: 1.65; outline: none;
+      transition: border-color .25s; display: block;
+    }
+    .chat-box:focus { border-color: rgba(232,255,71,.5); }
+    .chat-box::placeholder { color: var(--text-muted); }
+
+    .mic-btn {
+      position: absolute; bottom: 12px; right: 12px;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--surface2); border: 1.5px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text-sub); transition: all .2s;
+    }
+    .mic-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+    .mic-btn.rec {
+      background: rgba(255,71,87,.12); border-color: var(--danger);
+      color: var(--danger); animation: pulse 1s infinite;
+    }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+    /* Loading */
+    .loading {
+      display: none; text-align: center; padding: 48px 20px;
+      animation: fadeUp .3s ease;
+    }
+    .loading.on { display: block; }
+    .spinner {
+      width: 44px; height: 44px; border: 3px solid var(--border2);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin .75s linear infinite; margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-msgs { color: var(--text-sub); font-size: 14px; }
+
+    /* ── CONFIRMATION PANEL ── */
+    .confirm-panel { display: none; animation: slideUp .35s cubic-bezier(.16,1,.3,1); }
+    .confirm-panel.on { display: block; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .confirm-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    /* Mood display */
+    .mood-row {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 10px;
+    }
+    .mood-emoji-big { font-size: 28px; }
+    .mood-score-big { font-family: 'Bebas Neue', sans-serif; font-size: 30px; color: var(--accent); line-height: 1; }
+    .mood-ctx { font-size: 13px; color: var(--text-sub); flex: 1; }
+
+    /* Summary textarea */
+    .summary-ta {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); padding: 12px;
+      color: var(--text-sub); font-family: 'DM Sans', sans-serif;
+      font-size: 14px; line-height: 1.7; width: 100%; resize: none; outline: none;
+    }
+    .summary-ta:focus { border-color: var(--accent); }
+
+    /* Goal progress */
+    .gp-row { margin-top: 10px; }
+    .gp-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .gp-name { font-size: 12px; color: var(--text-sub); }
+    .gp-val { font-size: 12px; font-weight: 600; }
+    .gp-val.met { color: var(--success); }
+    .gp-val.unmet { color: var(--text-sub); }
+    .prog-bar { height: 5px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width .6s cubic-bezier(.16,1,.3,1); }
+    .prog-fill.met { background: var(--success); }
+
+    /* ── LOGGED BANNER ── */
+    .logged-banner {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: var(--radius); padding: 22px; text-align: center; margin-bottom: 16px;
+    }
+    .logged-banner .emoji { font-size: 44px; margin-bottom: 10px; }
+    .logged-banner .title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--accent); margin-bottom: 6px; }
+    .logged-banner .sub { font-size: 13px; color: var(--text-sub); margin-bottom: 18px; }
+    .btn-outline {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); padding: 10px 20px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+      cursor: pointer; transition: all .2s; margin: 4px;
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── HISTORY ── */
+    .cal-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .cal-nav-btn {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 8px; width: 34px; height: 34px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text); transition: all .2s;
+    }
+    .cal-nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .cal-month { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: .05em; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 20px; }
+    .cal-day-hdr { text-align: center; font-size: 10px; color: var(--text-muted); padding: 4px 0; font-weight: 600; }
+    .cal-day {
+      aspect-ratio: 1; border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; cursor: pointer; transition: all .15s;
+      border: 1px solid transparent; color: var(--text-sub);
+    }
+    .cal-day.empty { cursor: default; }
+    .cal-day.no-log:hover { background: var(--surface2); }
+    .cal-day.has-log {
+      background: var(--accent-dim); border-color: rgba(232,255,71,.28);
+      color: var(--accent); font-weight: 700;
+    }
+    .cal-day.has-log:hover { background: rgba(232,255,71,.22); }
+    .cal-day.today { border-color: var(--accent) !important; }
+    .cal-day.today.has-log { background: var(--accent); color: #0d0d0f; border-color: var(--accent); }
+    .cal-day.today.no-log { color: var(--text); }
+
+    /* ── LOG MODAL ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,.75); backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: flex-end;
+    }
+    .modal-overlay.on { display: flex; animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-sheet {
+      background: var(--surface); border-radius: 20px 20px 0 0;
+      padding: 16px 18px 36px; width: 100%; max-height: 88vh;
+      overflow-y: auto; animation: sheetUp .3s cubic-bezier(.16,1,.3,1);
+    }
+    @keyframes sheetUp { from { transform: translateY(60px); } to { transform: translateY(0); } }
+    .modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 20px; }
+    .modal-close {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 50%; width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text-sub); font-size: 14px;
+    }
+
+    /* log view */
+    .lv-section { margin-bottom: 18px; }
+    .lv-title { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .lv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .lv-item { background: var(--surface2); border-radius: var(--radius-sm); padding: 9px 10px; }
+    .lv-item.full { grid-column: 1/-1; }
+    .lv-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+    .lv-val { font-size: 14px; color: var(--text); }
+
+    /* ── TRENDS ── */
+    .period-row { display: flex; gap: 7px; margin-bottom: 22px; }
+    .period-btn {
+      padding: 5px 14px; border-radius: 20px;
+      background: var(--surface); border: 1px solid var(--border2);
+      color: var(--text-sub); font-family: 'DM Sans', sans-serif;
+      font-size: 13px; cursor: pointer; transition: all .2s;
+    }
+    .period-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+    .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+    .chart-title { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: .06em; margin-bottom: 12px; }
+    .chart-wrap { position: relative; height: 155px; }
+    .no-data { text-align: center; padding: 48px 20px; color: var(--text-muted); font-size: 14px; }
+
+    /* ── GOALS ── */
+    .goal-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+    .goal-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .goal-icon { font-size: 18px; }
+    .goal-name { font-size: 15px; font-weight: 500; }
+    .goal-input-row { display: flex; align-items: center; gap: 9px; }
+    .goal-input {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); padding: 8px 10px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px;
+      width: 90px; outline: none; transition: border-color .2s; text-align: right;
+    }
+    .goal-input:focus { border-color: var(--accent); }
+    .goal-unit { font-size: 13px; color: var(--text-sub); }
+
+    /* ── SETTINGS ── */
+    .settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 14px; }
+    .settings-row { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row.col { flex-direction: column; align-items: stretch; }
+    .srow-lbl { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+    .srow-sub { font-size: 12px; color: var(--text-sub); }
+
+    /* ── ONBOARDING ── */
+    .onboarding {
+      display: none; position: fixed; inset: 0; z-index: 300;
+      background: var(--bg); align-items: center; justify-content: center;
+      padding: 28px; animation: fadeIn .3s ease;
+    }
+    .onboarding.on { display: flex; }
+    .ob-inner { width: 100%; max-width: 380px; }
+    .ob-logo { font-family: 'Bebas Neue', sans-serif; font-size: 64px; color: var(--accent); letter-spacing: .06em; line-height: 1; margin-bottom: 8px; }
+    .ob-tag { font-size: 16px; color: var(--text-sub); margin-bottom: 44px; line-height: 1.5; }
+    .ob-heading { font-family: 'Bebas Neue', sans-serif; font-size: 22px; margin-bottom: 8px; }
+    .ob-desc { font-size: 13px; color: var(--text-sub); margin-bottom: 14px; line-height: 1.6; }
+    .ob-features { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+    .ob-feature { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-sub); }
+    .ob-feature span:first-child { font-size: 18px; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 84px; left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 10px; padding: 9px 18px;
+      font-size: 14px; font-weight: 500;
+      opacity: 0; transition: all .3s; z-index: 500; white-space: nowrap;
+      pointer-events: none;
+    }
+    .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { border-color: var(--success); color: var(--success); }
+    .toast.error { border-color: var(--danger); color: var(--danger); }
+    .toast.info { border-color: var(--accent); color: var(--accent); }
+
+    /* ── UTILS ── */
+    .divider { height: 1px; background: var(--border); margin: 18px 0; }
+    .mt8 { margin-top: 8px; }
+    .mt12 { margin-top: 12px; }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     ONBOARDING
+═══════════════════════════════════════ -->
+<div class="onboarding" id="onboarding">
+  <div class="ob-inner">
+    <div class="ob-logo">LIFELOG</div>
+    <p class="ob-tag">Your daily life, captured in natural language.<br>Powered by Claude AI.</p>
+
+    <div class="ob-heading">ENTER YOUR API KEY</div>
+    <p class="ob-desc">Your Anthropic API key is stored only in your browser and sent exclusively to api.anthropic.com — never anywhere else.</p>
+
+    <div class="ob-features">
+      <div class="ob-feature"><span>💬</span><span>Type naturally — Claude extracts sleep, food, workouts, mood</span></div>
+      <div class="ob-feature"><span>🎙️</span><span>Voice input with one tap</span></div>
+      <div class="ob-feature"><span>📊</span><span>Trends, streaks, and goal tracking</span></div>
+    </div>
+
+    <input type="password" class="input" id="obKey" placeholder="sk-ant-api03-..." style="margin-bottom:14px;">
+    <button class="btn-primary" onclick="saveObKey()">GET STARTED →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     HEADER
+═══════════════════════════════════════ -->
+<header class="app-header">
+  <div class="logo">LIFELOG</div>
+  <div class="streak-pill">
+    <span class="fire">🔥</span>
+    <span class="streak-num" id="streakNum">0</span>
+    <span class="lbl">day streak</span>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════
+     MAIN CONTENT
+═══════════════════════════════════════ -->
+<div class="main">
+
+  <!-- ── TODAY ── -->
+  <div class="tab-panel active" id="tab-today">
+    <div class="today-greeting">
+      <div class="today-date" id="todayDate"></div>
+      <div class="h1">HOW WAS YOUR <span style="color:var(--accent)">DAY?</span></div>
+    </div>
+
+    <!-- Input section -->
+    <div id="inputArea">
+      <div class="chat-lbl">Describe your day</div>
+      <div class="chat-wrap">
+        <textarea class="chat-box" id="chatBox"
+          placeholder="e.g. Slept at 11, woke up at 7:30. Eggs and coffee for breakfast, skipped lunch, chicken and rice for dinner. Drank maybe 4 bottles of water. Hit the gym — chest and shoulders, about an hour. Feeling pretty solid today, good chat with my roommate. Solid 7/10 day overall."
+          oninput="autoResize(this)"></textarea>
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" title="Voice input">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+        </button>
+      </div>
+      <button class="btn-primary" id="parseBtn" onclick="parseDayLog()">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+        PARSE WITH CLAUDE
+      </button>
+    </div>
+
+    <!-- Logged banner -->
+    <div id="loggedArea" style="display:none;">
+      <div class="logged-banner">
+        <div class="emoji">✅</div>
+        <div class="title">TODAY'S LOG SAVED</div>
+        <div class="sub">Great job tracking your day!</div>
+        <button class="btn-outline" onclick="viewTodayLog()">View Log</button>
+        <button class="btn-outline" onclick="relogToday()">Re-log Day</button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <div class="loading-msgs" id="loadingMsg">Claude is reading your day...</div>
+    </div>
+
+    <!-- Confirmation -->
+    <div class="confirm-panel" id="confirmPanel">
+      <!-- rendered by JS -->
+    </div>
+  </div>
+
+  <!-- ── HISTORY ── -->
+  <div class="tab-panel" id="tab-history">
+    <div class="h2" style="margin-bottom:20px;">HISTORY</div>
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="shiftMonth(-1)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="cal-month" id="calMonth"></div>
+      <button class="cal-nav-btn" onclick="shiftMonth(1)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <!-- ── TRENDS ── -->
+  <div class="tab-panel" id="tab-trends">
+    <div class="h2" style="margin-bottom:16px;">TRENDS</div>
+    <div class="period-row">
+      <button class="period-btn active" onclick="setPeriod(7,this)">7 Days</button>
+      <button class="period-btn" onclick="setPeriod(14,this)">14 Days</button>
+      <button class="period-btn" onclick="setPeriod(30,this)">30 Days</button>
+    </div>
+    <div id="chartsArea">
+      <div class="chart-card">
+        <div class="chart-title">SLEEP HOURS</div>
+        <div class="chart-wrap"><canvas id="cSleep"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">MOOD SCORE</div>
+        <div class="chart-wrap"><canvas id="cMood"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">ACTIVITY (min)</div>
+        <div class="chart-wrap"><canvas id="cActivity"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">WATER INTAKE (oz)</div>
+        <div class="chart-wrap"><canvas id="cWater"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── GOALS ── -->
+  <div class="tab-panel" id="tab-goals">
+    <div class="h2" style="margin-bottom:6px;">DAILY GOALS</div>
+    <p style="font-size:13px;color:var(--text-sub);margin-bottom:22px;">Set targets — Claude tracks them automatically each day.</p>
+
+    <div class="goal-card">
+      <div class="goal-card-head"><span class="goal-icon">😴</span><span class="goal-name">Sleep</span></div>
+      <div class="goal-input-row">
+        <input type="number" class="goal-input" id="gSleep" placeholder="8" min="0" max="24" step="0.5">
+        <span class="goal-unit">hours per night</span>
+      </div>
+    </div>
+    <div class="goal-card">
+      <div class="goal-card-head"><span class="goal-icon">💧</span><span class="goal-name">Water</span></div>
+      <div class="goal-input-row">
+        <input type="number" class="goal-input" id="gWater" placeholder="64" min="0" max="400">
+        <span class="goal-unit">oz per day</span>
+      </div>
+    </div>
+    <div class="goal-card">
+      <div class="goal-card-head"><span class="goal-icon">👣</span><span class="goal-name">Steps</span></div>
+      <div class="goal-input-row">
+        <input type="number" class="goal-input" id="gSteps" placeholder="10000" min="0" max="100000" step="500">
+        <span class="goal-unit">steps per day</span>
+      </div>
+    </div>
+    <div class="goal-card">
+      <div class="goal-card-head"><span class="goal-icon">🔥</span><span class="goal-name">Calories</span></div>
+      <div class="goal-input-row">
+        <input type="number" class="goal-input" id="gCal" placeholder="2000" min="0" max="10000" step="50">
+        <span class="goal-unit">kcal per day</span>
+      </div>
+    </div>
+    <div class="goal-card">
+      <div class="goal-card-head"><span class="goal-icon">💪</span><span class="goal-name">Activity</span></div>
+      <div class="goal-input-row">
+        <input type="number" class="goal-input" id="gActivity" placeholder="30" min="0" max="300">
+        <span class="goal-unit">minutes per day</span>
+      </div>
+    </div>
+
+    <button class="btn-primary" style="margin-top:8px;" onclick="saveGoals()">SAVE GOALS</button>
+  </div>
+
+  <!-- ── SETTINGS ── -->
+  <div class="tab-panel" id="tab-settings">
+    <div class="h2" style="margin-bottom:22px;">SETTINGS</div>
+
+    <div class="settings-section">
+      <div class="settings-row col">
+        <div><div class="srow-lbl">Anthropic API Key</div><div class="srow-sub">Used to call Claude for parsing your day</div></div>
+        <input type="password" class="input" id="settKey" placeholder="sk-ant-api03-..." style="margin-top:10px;">
+        <button class="btn-sm" style="margin-top:8px;width:100%;" onclick="saveSettKey()">SAVE KEY</button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-row">
+        <div><div class="srow-lbl">Export Data</div><div class="srow-sub">Download all logs as JSON</div></div>
+        <button class="btn-sm" onclick="exportData()">Export</button>
+      </div>
+      <div class="settings-row">
+        <div><div class="srow-lbl">Clear All Logs</div><div class="srow-sub">Permanently deletes everything</div></div>
+        <button class="btn-sm danger" onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-row">
+        <div><div class="srow-lbl">LifeLog</div><div class="srow-sub">v1.0 · Built with Claude AI</div></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ══════════════════════════════════════
+     TAB NAV
+═══════════════════════════════════════ -->
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="goTab('today',this)">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+    <span class="tab-lbl">Today</span>
+  </button>
+  <button class="tab-btn" onclick="goTab('history',this)">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+    <span class="tab-lbl">History</span>
+  </button>
+  <button class="tab-btn" onclick="goTab('trends',this)">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+    </svg>
+    <span class="tab-lbl">Trends</span>
+  </button>
+  <button class="tab-btn" onclick="goTab('goals',this)">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+    </svg>
+    <span class="tab-lbl">Goals</span>
+  </button>
+  <button class="tab-btn" onclick="goTab('settings',this)">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+    <span class="tab-lbl">Settings</span>
+  </button>
+</nav>
+
+<!-- ══════════════════════════════════════
+     LOG VIEW MODAL
+═══════════════════════════════════════ -->
+<div class="modal-overlay" id="logModal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div id="logModalBody"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════ -->
+<script>
+// ╔══════════════════════════════════════════╗
+// ║  STORAGE                                 ║
+// ╚══════════════════════════════════════════╝
+const SK = { KEY: 'll_apikey', LOGS: 'll_logs', GOALS: 'll_goals' };
+
+const getKey  = () => localStorage.getItem(SK.KEY) || '';
+const setKey  = v => localStorage.setItem(SK.KEY, v);
+const getLogs = () => { try { return JSON.parse(localStorage.getItem(SK.LOGS) || '{}'); } catch { return {}; } };
+const getGoals= () => { try { return JSON.parse(localStorage.getItem(SK.GOALS) || '{}'); } catch { return {}; } };
+const getLog  = k => getLogs()[k] || null;
+const putLog  = (k, v) => { const l = getLogs(); l[k] = { ...v, _saved: Date.now() }; localStorage.setItem(SK.LOGS, JSON.stringify(l)); };
+
+// ╔══════════════════════════════════════════╗
+// ║  DATES                                   ║
+// ╚══════════════════════════════════════════╝
+const pad = n => String(n).padStart(2,'0');
+const fmtKey  = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayKey= () => fmtKey(new Date());
+const fmtDisp = k => {
+  const [y,m,d] = k.split('-').map(Number);
+  return new Date(y,m-1,d).toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+};
+
+// ╔══════════════════════════════════════════╗
+// ║  TOAST                                   ║
+// ╚══════════════════════════════════════════╝
+let toastTimer;
+function toast(msg, type='success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast on ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  NAVIGATION                              ║
+// ╚══════════════════════════════════════════╝
+function goTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'history') renderCal();
+  if (name === 'trends')  renderCharts();
+  if (name === 'goals')   loadGoalInputs();
+  if (name === 'settings') {
+    const k = getKey();
+    if (k) document.getElementById('settKey').value = k;
+  }
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  ONBOARDING                              ║
+// ╚══════════════════════════════════════════╝
+function saveObKey() {
+  const k = document.getElementById('obKey').value.trim();
+  if (!k) { toast('Please enter your API key','error'); return; }
+  setKey(k);
+  document.getElementById('onboarding').classList.remove('on');
+  toast('Welcome to LifeLog! 🎉','info');
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  STREAK                                  ║
+// ╚══════════════════════════════════════════╝
+function calcStreak() {
+  const logs = getLogs();
+  let streak = 0;
+  const now = new Date();
+  let d = new Date(now);
+  while (true) {
+    if (logs[fmtKey(d)]) { streak++; d.setDate(d.getDate()-1); }
+    else { break; }
+  }
+  // If today not logged, count from yesterday
+  if (!logs[todayKey()] && streak === 0) {
+    d = new Date(now); d.setDate(d.getDate()-1);
+    while (true) {
+      if (logs[fmtKey(d)]) { streak++; d.setDate(d.getDate()-1); }
+      else { break; }
+    }
+  }
+  document.getElementById('streakNum').textContent = streak;
+  return streak;
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  VOICE INPUT                             ║
+// ╚══════════════════════════════════════════╝
+let isRec = false, recog = null;
+
+function toggleMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Voice input not supported here','error'); return; }
+  if (isRec) { recog?.stop(); return; }
+
+  recog = new SR();
+  recog.continuous = true;
+  recog.interimResults = true;
+  recog.lang = 'en-US';
+
+  const box = document.getElementById('chatBox');
+  const btn = document.getElementById('micBtn');
+  let final = box.value;
+
+  recog.onstart = () => { isRec = true; btn.classList.add('rec'); };
+  recog.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    box.value = final + interim;
+    autoResize(box);
+  };
+  recog.onend = () => { isRec = false; btn.classList.remove('rec'); box.value = final; autoResize(box); };
+  recog.onerror = e => { isRec = false; btn.classList.remove('rec'); if (e.error !== 'aborted') toast('Mic error: '+e.error,'error'); };
+  recog.start();
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.max(130, el.scrollHeight) + 'px';
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  CLAUDE API                              ║
+// ╚══════════════════════════════════════════╝
+const SYSTEM = `You are a life logging assistant. Extract structured data from the user's natural language description of their day and return ONLY valid JSON — no markdown, no explanation, just raw JSON.
+
+Return exactly this structure:
+{
+  "sleep": {
+    "bedtime": "HH:MM in 24h, or null",
+    "wake_time": "HH:MM in 24h, or null",
+    "total_hours": number or null,
+    "quality": integer 1-5 or null
+  },
+  "nutrition": {
+    "breakfast": "description or null",
+    "lunch": "description or null",
+    "dinner": "description or null",
+    "snacks": "description or null",
+    "water_oz": number or null,
+    "estimated_calories": number or null
+  },
+  "activity": {
+    "workout_type": "description or null",
+    "duration_minutes": number or null,
+    "intensity": integer 1-10 or null,
+    "steps": number or null,
+    "notes": "specific stats, lifts, distances, etc. or null"
+  },
+  "mood": {
+    "score": number 1-10 or null,
+    "emoji": "single appropriate emoji or null",
+    "context": "brief emotional context or null"
+  },
+  "day_summary": "A warm, personal 2-3 sentence narrative capturing the feel and highlights of the day. Write it in second person (You...)."
+}
+
+Parsing rules:
+- Sleep: "slept at 11" → bedtime "23:00". "woke at 7:30" → wake_time "07:30". Auto-calculate total_hours from bedtime to wake.
+- Water: "4 bottles" ≈ 64oz (16oz each). "8 glasses" ≈ 64oz. Convert all units to oz.
+- Sleep quality: infer from language — "great sleep"=5, "good"=4, "ok/fine"=3, "rough"=2, "terrible"=1.
+- Mood score: if they say "7/10" use 7. Infer from tone if not stated.
+- Activity intensity: "light walk"=3, "moderate"=5-6, "hard"=7-8, "intense/HIIT"=9-10.
+- Be generous extracting data. Use null only when truly not mentioned.
+- day_summary should feel human and warm, not robotic.`;
+
+const LOADING_MSGS = [
+  'Claude is reading your day...',
+  'Extracting sleep patterns...',
+  'Analyzing nutrition...',
+  'Parsing activity data...',
+  'Capturing your mood...',
+  'Writing your day summary...',
+];
+
+let currentParsed = null;
+
+async function parseDayLog() {
+  const input = document.getElementById('chatBox').value.trim();
+  if (!input) { toast('Describe your day first!', 'error'); return; }
+
+  const apiKey = getKey();
+  if (!apiKey) { toast('Add your API key in Settings', 'error'); return; }
+
+  // Cycle loading messages
+  let msgIdx = 0;
+  const msgEl = document.getElementById('loadingMsg');
+  msgEl.textContent = LOADING_MSGS[0];
+  const msgInterval = setInterval(() => {
+    msgIdx = (msgIdx + 1) % LOADING_MSGS.length;
+    msgEl.textContent = LOADING_MSGS[msgIdx];
+  }, 1400);
+
+  document.getElementById('inputArea').style.display = 'none';
+  document.getElementById('loggedArea').style.display = 'none';
+  document.getElementById('loading').classList.add('on');
+  document.getElementById('confirmPanel').classList.remove('on');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1200,
+        system: SYSTEM,
+        messages: [{ role: 'user', content: input }],
+      }),
+    });
+
+    clearInterval(msgInterval);
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = data.content?.[0]?.text || '';
+
+    let parsed;
+    try {
+      const m = text.match(/\{[\s\S]*\}/);
+      parsed = JSON.parse(m ? m[0] : text);
+    } catch {
+      throw new Error('Could not parse Claude response. Try again.');
+    }
+
+    currentParsed = { ...parsed, _rawInput: input };
+    document.getElementById('loading').classList.remove('on');
+    renderConfirm(parsed);
+    document.getElementById('confirmPanel').classList.add('on');
+
+  } catch (err) {
+    clearInterval(msgInterval);
+    document.getElementById('loading').classList.remove('on');
+    showInputArea();
+    toast(err.message || 'Something went wrong', 'error');
+  }
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  CONFIRMATION CARD                       ║
+// ╚══════════════════════════════════════════╝
+function h(str) {
+  if (str == null) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function moodEmoji(score) {
+  if (!score) return '😐';
+  if (score >= 9) return '🤩';
+  if (score >= 7) return '😊';
+  if (score >= 5) return '😐';
+  if (score >= 3) return '😕';
+  return '😞';
+}
+
+function goalBar(name, actual, target, unit) {
+  if (!target) return '';
+  const val = parseFloat(actual) || 0;
+  const pct = Math.min(100, Math.round((val / target) * 100));
+  const met = val >= target;
+  return `<div class="gp-row">
+    <div class="gp-head">
+      <span class="gp-name">${name} Goal: ${target}${unit}</span>
+      <span class="gp-val ${met?'met':'unmet'}">${val}${unit}${met?' ✓':' ('+pct+'%)'}</span>
+    </div>
+    <div class="prog-bar"><div class="prog-fill${met?' met':''}" style="width:${pct}%"></div></div>
+  </div>`;
+}
+
+function renderConfirm(d) {
+  const goals = getGoals();
+  const s = d.sleep || {};
+  const n = d.nutrition || {};
+  const a = d.activity || {};
+  const m = d.mood || {};
+  const emoji = m.emoji || moodEmoji(m.score);
+
+  let html = `
+    <div class="confirm-header">
+      <div>
+        <div class="h2" style="color:var(--accent)">PARSED LOG</div>
+        <div style="font-size:12px;color:var(--text-sub);margin-top:2px">${fmtDisp(todayKey())}</div>
+      </div>
+      <div style="font-size:22px">${emoji}</div>
+    </div>
+
+    <!-- SLEEP -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">😴</span><span class="card-title">SLEEP</span></div>
+      <div class="grid2">
+        <div class="field"><div class="label">Bedtime</div><input class="input" id="fBed" value="${h(s.bedtime)}" placeholder="23:00"></div>
+        <div class="field"><div class="label">Wake Time</div><input class="input" id="fWake" value="${h(s.wake_time)}" placeholder="07:30"></div>
+        <div class="field"><div class="label">Hours</div><input class="input" id="fHrs" type="number" step="0.5" value="${s.total_hours||''}" placeholder="0"></div>
+        <div class="field"><div class="label">Quality (1-5)</div><input class="input" id="fSQ" type="number" min="1" max="5" value="${s.quality||''}" placeholder="1-5"></div>
+      </div>
+      ${goalBar('Sleep', s.total_hours, goals.sleep, 'hrs')}
+    </div>
+
+    <!-- NUTRITION -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">🍽️</span><span class="card-title">NUTRITION</span></div>
+      <div class="grid1">
+        <div class="field"><div class="label">Breakfast</div><input class="input" id="fBrk" value="${h(n.breakfast)}" placeholder="—"></div>
+        <div class="field"><div class="label">Lunch</div><input class="input" id="fLun" value="${h(n.lunch)}" placeholder="—"></div>
+        <div class="field"><div class="label">Dinner</div><input class="input" id="fDin" value="${h(n.dinner)}" placeholder="—"></div>
+        <div class="field"><div class="label">Snacks</div><input class="input" id="fSnk" value="${h(n.snacks)}" placeholder="—"></div>
+      </div>
+      <div class="grid2 mt8">
+        <div class="field"><div class="label">Water (oz)</div><input class="input" id="fWat" type="number" value="${n.water_oz||''}" placeholder="0"></div>
+        <div class="field"><div class="label">Calories</div><input class="input" id="fCal" type="number" value="${n.estimated_calories||''}" placeholder="—"></div>
+      </div>
+      ${goalBar('Water', n.water_oz, goals.water, 'oz')}
+      ${goalBar('Calories', n.estimated_calories, goals.calories, 'kcal')}
+    </div>
+
+    <!-- ACTIVITY -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">💪</span><span class="card-title">ACTIVITY</span></div>
+      <div class="grid1">
+        <div class="field"><div class="label">Workout</div><input class="input" id="fWkt" value="${h(a.workout_type)}" placeholder="—"></div>
+      </div>
+      <div class="grid2 mt8">
+        <div class="field"><div class="label">Duration (min)</div><input class="input" id="fDur" type="number" value="${a.duration_minutes||''}" placeholder="0"></div>
+        <div class="field"><div class="label">Intensity (1-10)</div><input class="input" id="fInt" type="number" min="1" max="10" value="${a.intensity||''}" placeholder="1-10"></div>
+        <div class="field"><div class="label">Steps</div><input class="input" id="fStp" type="number" value="${a.steps||''}" placeholder="—"></div>
+        <div class="field"><div class="label">Notes</div><input class="input" id="fAnt" value="${h(a.notes)}" placeholder="—"></div>
+      </div>
+      ${goalBar('Activity', a.duration_minutes, goals.activity, 'min')}
+      ${goalBar('Steps', a.steps, goals.steps, 'steps')}
+    </div>
+
+    <!-- MOOD -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">🧠</span><span class="card-title">MOOD</span></div>
+      <div class="mood-row">
+        <span class="mood-emoji-big" id="mEmojiDisp">${emoji}</span>
+        <span class="mood-score-big">${m.score ? m.score+'/10' : '—'}</span>
+        <span class="mood-ctx">${h(m.context)}</span>
+      </div>
+      <div class="grid2">
+        <div class="field"><div class="label">Score (1-10)</div><input class="input" id="fMsc" type="number" min="1" max="10" value="${m.score||''}" placeholder="1-10" oninput="syncMoodEmoji(this.value)"></div>
+        <div class="field"><div class="label">Emoji</div><input class="input" id="fMem" value="${h(emoji)}" placeholder="😊"></div>
+      </div>
+      <div class="grid1 mt8">
+        <div class="field"><div class="label">Context</div><input class="input" id="fMct" value="${h(m.context)}" placeholder="—"></div>
+      </div>
+    </div>
+
+    <!-- DAY SUMMARY -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">📝</span><span class="card-title">DAY SUMMARY</span></div>
+      <textarea class="summary-ta" id="fSum" rows="4">${h(d.day_summary)}</textarea>
+    </div>
+
+    <button class="btn-primary" onclick="saveLog()">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><polyline points="20 6 9 17 4 12"/></svg>
+      SAVE TODAY'S LOG
+    </button>
+    <button class="btn-ghost" onclick="discardParsed()">Discard & re-enter</button>
+    <div style="height:12px;"></div>
+  `;
+
+  document.getElementById('confirmPanel').innerHTML = html;
+}
+
+function syncMoodEmoji(val) {
+  const e = moodEmoji(parseInt(val));
+  document.getElementById('mEmojiDisp').textContent = e;
+  const inp = document.getElementById('fMem');
+  if (!inp.value || ['🤩','😊','😐','😕','😞'].includes(inp.value)) inp.value = e;
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  SAVE                                    ║
+// ╚══════════════════════════════════════════╝
+function saveLog() {
+  const g = id => document.getElementById(id);
+  const log = {
+    _rawInput: currentParsed?._rawInput || '',
+    sleep: {
+      bedtime:     g('fBed').value || null,
+      wake_time:   g('fWake').value || null,
+      total_hours: parseFloat(g('fHrs').value) || null,
+      quality:     parseInt(g('fSQ').value) || null,
+    },
+    nutrition: {
+      breakfast:           g('fBrk').value || null,
+      lunch:               g('fLun').value || null,
+      dinner:              g('fDin').value || null,
+      snacks:              g('fSnk').value || null,
+      water_oz:            parseFloat(g('fWat').value) || null,
+      estimated_calories:  parseFloat(g('fCal').value) || null,
+    },
+    activity: {
+      workout_type:     g('fWkt').value || null,
+      duration_minutes: parseFloat(g('fDur').value) || null,
+      intensity:        parseInt(g('fInt').value) || null,
+      steps:            parseInt(g('fStp').value) || null,
+      notes:            g('fAnt').value || null,
+    },
+    mood: {
+      score:   parseInt(g('fMsc').value) || null,
+      emoji:   g('fMem').value || null,
+      context: g('fMct').value || null,
+    },
+    day_summary: g('fSum').value || null,
+  };
+
+  putLog(todayKey(), log);
+  currentParsed = null;
+  calcStreak();
+
+  document.getElementById('confirmPanel').classList.remove('on');
+  document.getElementById('chatBox').value = '';
+  showLoggedBanner();
+  toast('Day logged! 🎉', 'success');
+}
+
+function showLoggedBanner() {
+  document.getElementById('inputArea').style.display = 'none';
+  document.getElementById('loggedArea').style.display = 'block';
+}
+
+function showInputArea() {
+  document.getElementById('inputArea').style.display = 'block';
+  document.getElementById('loggedArea').style.display = 'none';
+}
+
+function discardParsed() {
+  document.getElementById('confirmPanel').classList.remove('on');
+  showInputArea();
+  currentParsed = null;
+}
+
+function viewTodayLog() {
+  const log = getLog(todayKey());
+  if (log) openLogModal(todayKey(), log);
+}
+
+function relogToday() {
+  document.getElementById('loggedArea').style.display = 'none';
+  showInputArea();
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  CALENDAR                                ║
+// ╚══════════════════════════════════════════╝
+let calDate = new Date();
+
+function shiftMonth(delta) {
+  calDate = new Date(calDate.getFullYear(), calDate.getMonth() + delta, 1);
+  renderCal();
+}
+
+function renderCal() {
+  const y = calDate.getFullYear(), mo = calDate.getMonth();
+  const logs = getLogs();
+  const now = new Date();
+
+  document.getElementById('calMonth').textContent =
+    calDate.toLocaleDateString('en-US', { month:'long', year:'numeric' }).toUpperCase();
+
+  const DAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  let html = DAYS.map(d => `<div class="cal-day-hdr">${d}</div>`).join('');
+
+  const firstDay = new Date(y, mo, 1).getDay();
+  const total    = new Date(y, mo+1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
+
+  for (let day = 1; day <= total; day++) {
+    const key = `${y}-${pad(mo+1)}-${pad(day)}`;
+    const hasLog = !!logs[key];
+    const isToday = y === now.getFullYear() && mo === now.getMonth() && day === now.getDate();
+    let cls = 'cal-day';
+    if (hasLog)  cls += ' has-log';
+    else         cls += ' no-log';
+    if (isToday) cls += ' today';
+    const click = hasLog ? `onclick="openLog('${key}')"` : '';
+    html += `<div class="${cls}" ${click}>${day}</div>`;
+  }
+
+  document.getElementById('calGrid').innerHTML = html;
+}
+
+function openLog(key) {
+  const log = getLog(key);
+  if (log) openLogModal(key, log);
+}
+
+function openLogModal(key, log) {
+  const s = log.sleep || {}, n = log.nutrition || {}, a = log.activity || {}, m = log.mood || {};
+  const emoji = m.emoji || moodEmoji(m.score);
+
+  let html = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;">
+      <div>
+        <div class="h2" style="color:var(--accent)">LOG ENTRY</div>
+        <div style="font-size:13px;color:var(--text-sub);margin-top:2px">${fmtDisp(key)}</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+  `;
+
+  // Sleep
+  if (s.total_hours || s.bedtime || s.wake_time) {
+    html += `<div class="lv-section">
+      <div class="lv-title">😴 SLEEP</div>
+      <div class="lv-grid">
+        ${s.bedtime ? `<div class="lv-item"><div class="lv-lbl">Bedtime</div><div class="lv-val">${s.bedtime}</div></div>` : ''}
+        ${s.wake_time ? `<div class="lv-item"><div class="lv-lbl">Wake Time</div><div class="lv-val">${s.wake_time}</div></div>` : ''}
+        ${s.total_hours ? `<div class="lv-item"><div class="lv-lbl">Duration</div><div class="lv-val">${s.total_hours}h</div></div>` : ''}
+        ${s.quality ? `<div class="lv-item"><div class="lv-lbl">Quality</div><div class="lv-val">${'⭐'.repeat(s.quality)}${'☆'.repeat(5-s.quality)}</div></div>` : ''}
+      </div>
+    </div>`;
+  }
+
+  // Nutrition
+  if (n.breakfast || n.lunch || n.dinner || n.snacks || n.water_oz || n.estimated_calories) {
+    html += `<div class="lv-section">
+      <div class="lv-title">🍽️ NUTRITION</div>
+      <div class="lv-grid">
+        ${n.breakfast ? `<div class="lv-item full"><div class="lv-lbl">Breakfast</div><div class="lv-val">${n.breakfast}</div></div>` : ''}
+        ${n.lunch ? `<div class="lv-item full"><div class="lv-lbl">Lunch</div><div class="lv-val">${n.lunch}</div></div>` : ''}
+        ${n.dinner ? `<div class="lv-item full"><div class="lv-lbl">Dinner</div><div class="lv-val">${n.dinner}</div></div>` : ''}
+        ${n.snacks ? `<div class="lv-item full"><div class="lv-lbl">Snacks</div><div class="lv-val">${n.snacks}</div></div>` : ''}
+        ${n.water_oz ? `<div class="lv-item"><div class="lv-lbl">Water</div><div class="lv-val">${n.water_oz} oz</div></div>` : ''}
+        ${n.estimated_calories ? `<div class="lv-item"><div class="lv-lbl">Calories</div><div class="lv-val">${n.estimated_calories} kcal</div></div>` : ''}
+      </div>
+    </div>`;
+  }
+
+  // Activity
+  if (a.workout_type || a.duration_minutes || a.steps) {
+    html += `<div class="lv-section">
+      <div class="lv-title">💪 ACTIVITY</div>
+      <div class="lv-grid">
+        ${a.workout_type ? `<div class="lv-item full"><div class="lv-lbl">Workout</div><div class="lv-val">${a.workout_type}</div></div>` : ''}
+        ${a.duration_minutes ? `<div class="lv-item"><div class="lv-lbl">Duration</div><div class="lv-val">${a.duration_minutes} min</div></div>` : ''}
+        ${a.intensity ? `<div class="lv-item"><div class="lv-lbl">Intensity</div><div class="lv-val">${a.intensity}/10</div></div>` : ''}
+        ${a.steps ? `<div class="lv-item"><div class="lv-lbl">Steps</div><div class="lv-val">${Number(a.steps).toLocaleString()}</div></div>` : ''}
+        ${a.notes ? `<div class="lv-item full"><div class="lv-lbl">Notes</div><div class="lv-val">${a.notes}</div></div>` : ''}
+      </div>
+    </div>`;
+  }
+
+  // Mood
+  if (m.score || m.context) {
+    html += `<div class="lv-section">
+      <div class="lv-title">🧠 MOOD</div>
+      <div class="mood-row">
+        <span class="mood-emoji-big">${emoji}</span>
+        ${m.score ? `<span class="mood-score-big">${m.score}/10</span>` : ''}
+        ${m.context ? `<span class="mood-ctx">${m.context}</span>` : ''}
+      </div>
+    </div>`;
+  }
+
+  // Summary
+  if (log.day_summary) {
+    html += `<div class="lv-section">
+      <div class="lv-title">📝 SUMMARY</div>
+      <div style="font-size:14px;line-height:1.7;color:var(--text-sub);background:var(--surface2);border-radius:var(--radius-sm);padding:12px;">${log.day_summary}</div>
+    </div>`;
+  }
+
+  html += `<div style="height:8px;"></div>`;
+  document.getElementById('logModalBody').innerHTML = html;
+  document.getElementById('logModal').classList.add('on');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('logModal')) {
+    document.getElementById('logModal').classList.remove('on');
+  }
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  TRENDS / CHARTS                         ║
+// ╚══════════════════════════════════════════╝
+let chartInstances = {};
+let trendPeriod = 7;
+
+function setPeriod(days, btn) {
+  trendPeriod = days;
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCharts();
+}
+
+function renderCharts() {
+  const logs = getLogs();
+  const now  = new Date();
+  const labels = [], sleep = [], mood = [], activity = [], water = [];
+
+  for (let i = trendPeriod - 1; i >= 0; i--) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    const key = fmtKey(d);
+    labels.push(d.toLocaleDateString('en-US', { month:'short', day:'numeric' }));
+    const log = logs[key];
+    sleep.push(log?.sleep?.total_hours ?? null);
+    mood.push(log?.mood?.score ?? null);
+    activity.push(log?.activity?.duration_minutes ?? null);
+    water.push(log?.nutrition?.water_oz ?? null);
+  }
+
+  const mkChart = (id, label, data, color) => {
+    if (chartInstances[id]) { chartInstances[id].destroy(); }
+    const ctx = document.getElementById(id)?.getContext('2d');
+    if (!ctx) return;
+    chartInstances[id] = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label, data,
+          borderColor: color,
+          backgroundColor: color + '18',
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointBackgroundColor: color,
+          pointBorderColor: '#0d0d0f',
+          pointBorderWidth: 2,
+          fill: true,
+          tension: 0.35,
+          spanGaps: true,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1a1a1e',
+            borderColor: '#32323c',
+            borderWidth: 1,
+            titleColor: '#f0f0f0',
+            bodyColor: '#999',
+            padding: 10,
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: '#1a1a1e' },
+            ticks: { color: '#555', font: { size: 10 }, maxRotation: 45 },
+          },
+          y: {
+            grid: { color: '#1a1a1e' },
+            ticks: { color: '#555', font: { size: 10 } },
+            beginAtZero: true,
+          }
+        }
+      }
+    });
+  };
+
+  mkChart('cSleep',   'Hours',   sleep,    '#e8ff47');
+  mkChart('cMood',    'Score',   mood,     '#7bed9f');
+  mkChart('cActivity','Minutes', activity, '#70a1ff');
+  mkChart('cWater',   'Oz',      water,    '#74b9ff');
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  GOALS                                   ║
+// ╚══════════════════════════════════════════╝
+function loadGoalInputs() {
+  const g = getGoals();
+  const set = (id, v) => { if (v) document.getElementById(id).value = v; };
+  set('gSleep',    g.sleep);
+  set('gWater',    g.water);
+  set('gSteps',    g.steps);
+  set('gCal',      g.calories);
+  set('gActivity', g.activity);
+}
+
+function saveGoals() {
+  const goals = {
+    sleep:    parseFloat(document.getElementById('gSleep').value)    || null,
+    water:    parseFloat(document.getElementById('gWater').value)    || null,
+    steps:    parseFloat(document.getElementById('gSteps').value)    || null,
+    calories: parseFloat(document.getElementById('gCal').value)      || null,
+    activity: parseFloat(document.getElementById('gActivity').value) || null,
+  };
+  localStorage.setItem(SK.GOALS, JSON.stringify(goals));
+  toast('Goals saved!', 'success');
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  SETTINGS                                ║
+// ╚══════════════════════════════════════════╝
+function saveSettKey() {
+  const k = document.getElementById('settKey').value.trim();
+  if (!k) { toast('Please enter a key', 'error'); return; }
+  setKey(k);
+  toast('API key saved!', 'success');
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({ logs: getLogs(), goals: getGoals(), exportDate: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `lifelog-${todayKey()}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast('Data exported!', 'success');
+}
+
+function clearAll() {
+  if (!confirm('Delete ALL logs permanently? This cannot be undone.')) return;
+  localStorage.removeItem(SK.LOGS);
+  localStorage.removeItem(SK.GOALS);
+  calcStreak();
+  toast('All data cleared', 'info');
+}
+
+// ╔══════════════════════════════════════════╗
+// ║  INIT                                    ║
+// ╚══════════════════════════════════════════╝
+function init() {
+  // Show onboarding if no API key
+  if (!getKey()) document.getElementById('onboarding').classList.add('on');
+
+  // Set today's date label
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-US', {
+    weekday:'long', month:'long', day:'numeric', year:'numeric'
+  });
+
+  // Check if today already logged
+  if (getLog(todayKey())) {
+    showLoggedBanner();
+  }
+
+  // Streak
+  calcStreak();
+
+  // Init calendar month
+  calDate = new Date();
+  calDate.setDate(1);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
