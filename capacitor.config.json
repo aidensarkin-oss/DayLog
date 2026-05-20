@@ -1,0 +1,13 @@
+{
+  "appId": "com.daylog.app",
+  "appName": "DayLog",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}

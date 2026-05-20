@@ -1,0 +1,12 @@
+{
+  "name": "DayLog",
+  "short_name": "DayLog",
+  "description": "Your day, understood.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdf8f0",
+  "theme_color": "#2a1a0a",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
